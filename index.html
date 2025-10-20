@@ -1,0 +1,346 @@
+
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liquidation & Margin Calculator (Notion Embed)</title>
+  <style>
+    :root{
+      --bg: #0f1218;
+      --card: #141923;
+      --card2: #0f1522;
+      --text: #e8eef7;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,#0f1218,#0c1017 40%, #0a0f16 100%);
+      color:var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{ width: min(1100px, 100%); display:grid; grid-template-columns: 1.1fr .9fr; gap:18px; }
+    @media(max-width:900px){ .app{ grid-template-columns: 1fr; } }
+    .panel{
+      background: radial-gradient(1200px 600px at -10% -10%, rgba(34,211,238,.05), transparent 45%),
+                  radial-gradient(1200px 800px at 120% 120%, rgba(16,185,129,.05), transparent 50%),
+                  var(--card);
+      border: 1px solid rgba(255,255,255,.05);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .header{display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:10px;}
+    .title{font-weight:700; font-size:18px}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px}
+    .field{display:flex; flex-direction:column; gap:6px; margin:8px 0}
+    label{font-size:12px; color:var(--muted); letter-spacing:.2px}
+    input, select{
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px;
+      padding: 12px 12px;
+      outline: none;
+      transition: border .2s ease, box-shadow .2s ease, transform .04s ease;
+    }
+    input:focus, select:focus{ border-color: rgba(34,211,238,.5); box-shadow: 0 0 0 4px rgba(34,211,238,.12) }
+    .seg{ display:flex; background: var(--card2); border:1px solid rgba(255,255,255,.08); border-radius: 12px; overflow:hidden }
+    .seg button{
+      flex:1; padding:10px 12px; background:transparent; color:var(--muted); border:none; cursor:pointer; font-weight:600;
+    }
+    .seg button.active{ background: #0a1725; color: var(--accent) }
+    .subtle{ color: var(--muted); font-size:12px }
+    .slider-wrap{display:flex; align-items:center; gap:10px}
+    input[type=range]{ width:100% }
+    .btn{
+      background: linear-gradient(180deg,#23e0ff,#19b9cf);
+      color:#07232b; font-weight:800; letter-spacing:.2px;
+      border: none; padding: 12px 14px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+    }
+    .btn:active{ transform: translateY(1px) }
+    .muted-box{
+      background: linear-gradient(160deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border: 1px dashed rgba(255,255,255,.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .result{
+      background: radial-gradient(900px 600px at 120% -10%, rgba(34,211,238,.06), transparent 55%),
+                  var(--card);
+      border: 1px solid rgba(255,255,255,.05);
+      border-radius: var(--radius);
+      padding: 16px;
+      display:flex; flex-direction:column; gap:12px;
+      box-shadow: var(--shadow);
+    }
+    .kpi{ display:grid; grid-template-columns:1fr 1fr; gap:10px }
+    .kpi .card{
+      background: linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 14px;
+    }
+    .kpi .label{ color: var(--muted); font-size:12px }
+    .kpi .val{ font-size:20px; font-weight:800 }
+    .good{ color: var(--success) }
+    .bad{ color: var(--danger) }
+    .warn{ color: var(--warning) }
+    .mono{ font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .footer-note{ color: var(--muted); font-size: 12px; margin-top: 6px}
+    .hl{ color: var(--accent) }
+    .small{ font-size:12px }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel">
+      <div class="header">
+        <div class="title">Cài đặt</div>
+        <div class="subtle">Linear USDT-Perp • Ước tính theo Mark Price</div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Chế độ ký quỹ</label>
+          <select id="mode">
+            <option value="isolated">Isolated</option>
+            <option value="cross">Cross (xấp xỉ theo effective leverage)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Vị thế</label>
+          <div class="seg">
+            <button id="longBtn" class="active">Long</button>
+            <button id="shortBtn">Short</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Đòn bẩy (<span id="levLbl">10</span>x)</label>
+        <div class="slider-wrap">
+          <input id="lev" type="range" min="1" max="150" value="10" step="1">
+          <input id="levInput" type="number" value="10" min="1" max="150" step="1" style="width:95px; text-align:center">
+        </div>
+        <div class="subtle">Lưu ý: ở Cross, thanh lý dùng <b>effective leverage</b> (notional / số dư), thanh trượt chỉ ảnh hưởng <i>initial margin</i>.</div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Giá vào lệnh (USDT)</label>
+          <input id="entry" type="number" step="0.00000001" placeholder="vd. 0.0039316">
+        </div>
+        <div class="field">
+          <label>Số lượng (coin)</label>
+          <input id="qty" type="number" step="0.00000001" placeholder="vd. 26800">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Số dư ví (USDT)</label>
+          <input id="wallet" type="number" step="0.01" placeholder="vd. 10.9">
+        </div>
+        <div class="field">
+          <label>(Tuỳ chọn) Giá Stop-Loss</label>
+          <input id="sl" type="number" step="0.00000001" placeholder="để trống nếu không dùng">
+        </div>
+      </div>
+
+      <div class="row3">
+        <div class="field">
+          <label>Taker fee % (mỗi lần khớp)</label>
+          <input id="fee" type="number" step="0.001" value="0.06">
+        </div>
+        <div class="field">
+          <label>MMR % (bậc vị thế)</label>
+          <input id="mmr" type="number" step="0.01" value="0.5">
+        </div>
+        <div class="field">
+          <label>Buffer % (phòng trượt/ẩn phí)</label>
+          <input id="buffer" type="number" step="0.01" value="0.2">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Phí đóng vị thế</label>
+          <div class="seg">
+            <button id="closeYes" class="active">Tính cả phí đóng</button>
+            <button id="closeNo">Chỉ phí mở</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="calc" class="btn">Tính toán</button>
+        </div>
+      </div>
+
+      <div class="muted-box">
+        Công thức chính: <span class="mono">%Δliq = (1/L − MMR)/(1 − MMR)</span>. Cross: dùng <span class="mono">L_eff = Notional / Số dư</span> để ước tính. Yêu cầu ký quỹ khi đặt lệnh: <span class="mono">IM = Notional / L</span>, phí ≈ <span class="mono">fee × Notional</span> (mỗi lần khớp). Khuyến nghị chừa thêm buffer.
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="header">
+        <div class="title">Kết quả</div>
+        <div class="subtle">Tất cả chỉ mang tính ước tính • Sàn có thể tính khác đôi chút</div>
+      </div>
+
+      <div class="kpi">
+        <div class="card">
+          <div class="label">Giá thanh lý ước tính</div>
+          <div id="liq" class="val mono">--</div>
+          <div id="liqDelta" class="small subtle">Giảm/tăng tới thanh lý: --</div>
+        </div>
+        <div class="card">
+          <div class="label">Chi phí đặt lệnh (IM + phí + buffer)</div>
+          <div id="orderCost" class="val mono">--</div>
+          <div id="orderDetail" class="small subtle">IM -- • Phí -- • Buffer --</div>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="card">
+          <div class="label">Tình trạng Margin</div>
+          <div id="marginStatus" class="val">--</div>
+          <div id="ratioNeed" class="small subtle">Tối thiểu cần (E/Notional) ≥ --</div>
+        </div>
+        <div class="card">
+          <div class="label">Kích thước tối đa (với số dư hiện tại)</div>
+          <div id="qmax" class="val mono">--</div>
+          <div id="nmax" class="small subtle">Notional tối đa: --</div>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="card">
+          <div class="label">So sánh Stop-Loss ↔ Thanh lý</div>
+          <div id="slStatus" class="val">--</div>
+          <div id="levSafe" class="small subtle">Đòn bẩy tối đa an toàn (isolated): --</div>
+        </div>
+        <div class="card">
+          <div class="label">Thông tin vị thế</div>
+          <div id="posInfo" class="val mono">--</div>
+          <div id="posInfo2" class="small subtle">--</div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        ⚠️ Lưu ý: MMR/maintenance amount có thể thay đổi theo bậc notional; funding, maker/taker khác nhau; giá trị trên dựa trên công thức xấp xỉ để quản trị rủi ro.
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = (n, d=8) => (!isFinite(n) ? "--" : Number(n).toLocaleString(undefined,{maximumFractionDigits:d}));
+const pc = (n, d=2) => (!isFinite(n) ? "--" : (n*100).toFixed(d)+"%");
+const toDec = v => isNaN(parseFloat(v)) ? 0 : parseFloat(v);
+let side = 'long', includeClose=true;
+
+$("#longBtn").onclick = () => { side='long'; $("#longBtn").classList.add('active'); $("#shortBtn").classList.remove('active'); };
+$("#shortBtn").onclick = () => { side='short'; $("#shortBtn").classList.add('active'); $("#longBtn").classList.remove('active'); };
+$("#closeYes").onclick = () => { includeClose=true; $("#closeYes").classList.add('active'); $("#closeNo").classList.remove('active'); };
+$("#closeNo").onclick = () => { includeClose=false; $("#closeNo").classList.add('active'); $("#closeYes").classList.remove('active'); };
+
+// Keep range and number input in sync
+const levRange = $("#lev");
+const levInput = $("#levInput");
+const levLbl = $("#levLbl");
+const syncLev = (v) => { v = Math.max(1, Math.min(150, Math.round(v))); levRange.value = v; levInput.value = v; levLbl.textContent = v; };
+levRange.oninput = e => syncLev(e.target.value);
+levInput.oninput = e => syncLev(e.target.value);
+
+// Core calculation
+$("#calc").onclick = () => {
+  const mode = $("#mode").value; // isolated/cross
+  const L = toDec(levRange.value);
+  const P = toDec($("#entry").value);
+  const Q = toDec($("#qty").value);
+  const E = toDec($("#wallet").value);
+  const feePct = toDec($("#fee").value)/100;
+  const mmr = toDec($("#mmr").value)/100;
+  const bufferPct = toDec($("#buffer").value)/100;
+  const SL = toDec($("#sl").value);
+
+  const N = P*Q; // Notional
+  const IM = (N / Math.max(1, L)); // initial margin for order placement
+  const fee = N * feePct * (includeClose ? 2 : 1);
+  const buffer = N * bufferPct;
+  const orderCost = IM + fee + buffer;
+
+  // Required E/Notional ratio to place order without insufficient margin
+  const minRatio = (1/Math.max(1,L)) + (feePct * (includeClose ? 2 : 1)) + bufferPct;
+
+  // Max position size with given balance
+  const Nmax = E / Math.max(1e-12, minRatio);
+  const Qmax = Nmax / Math.max(1e-12, P);
+
+  // Liquidation price estimation
+  // Isolated: use leverage L as usual
+  // Cross: use effective leverage Leff = Notional / E (if E>0), otherwise fall back to L
+  const Leff = (mode==='cross' && E>0 && N>0) ? (N / Math.max(1e-12,E)) : L;
+  const pctLiq = Math.max(0, (1/Math.max(1e-12,Leff) - mmr) / Math.max(1e-12,(1 - mmr)));
+
+  let Pliq = NaN;
+  if (side==='long') Pliq = P * (1 - pctLiq);
+  else Pliq = P * (1 + pctLiq);
+
+  // SL vs Liq (only if SL provided)
+  let slTxt = "Chưa nhập SL";
+  let levSafeTxt = "—";
+  if (SL>0 && P>0){
+    let pctToSL;
+    if (side==='long') pctToSL = Math.abs(P - SL) / P;
+    else pctToSL = Math.abs(SL - P) / P; // for short, SL above entry
+
+    const status = pctToSL < pctLiq ? "SL sẽ khớp trước thanh lý ✅" : "Nguy cơ thanh lý trước SL ⚠️";
+    slTxt = `${status} • Khoảng cách SL: ${pc(pctToSL)}`;
+
+    // Max leverage safe (isolated approximation)
+    const LmaxIso = 1 / Math.max(1e-12, (pctToSL + mmr + 0.01)); // +1% buffer
+    levSafeTxt = `≈ ${fmt(LmaxIso,2)}× (giả định isolated, buffer 1%)`;
+  }
+
+  // Populate UI
+  $("#liq").textContent = isFinite(Pliq)? fmt(Pliq,8) + " USDT" : "--";
+  $("#liqDelta").textContent = "Biên đến thanh lý: " + pc(pctLiq,2) + (mode==='cross' ? ` • L_eff≈${fmt(Leff,2)}×` : "");
+  $("#orderCost").textContent = fmt(orderCost, 6) + " USDT";
+  $("#orderDetail").textContent = `IM ${fmt(IM,6)} • Phí ${fmt(fee,6)} • Buffer ${fmt(buffer,6)}`;
+
+  const ok = E >= orderCost;
+  $("#marginStatus").innerHTML = ok ? `<span class="good">Đủ ký quỹ ✔</span>` : `<span class="bad">Thiếu ký quỹ (còn thiếu ${fmt(orderCost - E,6)} USDT)</span>`;
+  $("#ratioNeed").textContent = `Tối thiểu cần (E/Notional) ≥ ${pc(minRatio,3)} • Hiện có: ${pc(E/Math.max(1e-12,N),3)}`;
+
+  $("#qmax").textContent = isFinite(Qmax) ? fmt(Qmax,8) + " coin" : "--";
+  $("#nmax").textContent = "Notional tối đa: " + (isFinite(Nmax) ? fmt(Nmax,6) + " USDT" : "--");
+
+  $("#slStatus").textContent = slTxt;
+  $("#levSafe").textContent = levSafeTxt;
+
+  $("#posInfo").textContent = (P>0 && Q>0) ? `Notional ${fmt(N,6)} • L=${fmt(L,0)}× • Mode ${mode}` : "--";
+  $("#posInfo2").textContent = (E>0) ? `Số dư ${fmt(E,6)} • Taker ${pc(feePct)} • MMR ${pc(mmr)} • Buffer ${pc(bufferPct)}` : "--";
+};
+
+// Pre-fill a handy example so the user sees numbers immediately
+syncLev(10);
+$("#entry").value = "0.0039316";
+$("#qty").value = "26800";
+$("#wallet").value = "10.9";
+$("#fee").value = "0.06";
+$("#mmr").value = "0.5";
+$("#buffer").value = "0.2";
+$("#calc").click();
+</script>
+</body>
+</html>
